@@ -1,14 +1,24 @@
 import { getSupabase } from '@/lib/supabase';
 import type { Remix } from '@/lib/types';
 
-export async function fetchRemixesForTopic(topicId: string): Promise<Remix[]> {
-  const { data, error } = await getSupabase()
+import { mapSupabaseError } from './errors';
+
+export async function fetchRemixesForTopic(
+  topicId: string,
+  sortBy: 'latest' | 'popular' = 'latest',
+): Promise<Remix[]> {
+  const query = getSupabase()
     .from('remixes')
     .select('*, author:profiles!author_id(*)')
-    .eq('topic_id', topicId)
-    .order('created_at', { ascending: false });
+    .eq('topic_id', topicId);
 
-  if (error) throw error;
+  const ordered = sortBy === 'popular'
+    ? query.order('click_count', { ascending: false })
+    : query.order('created_at', { ascending: false });
+
+  const { data, error } = await ordered;
+
+  if (error) throw mapSupabaseError(error, 'Could not load remixes');
   return (data ?? []) as Remix[];
 }
 
@@ -29,6 +39,15 @@ export async function createRemix(input: {
     .select('*, author:profiles!author_id(*)')
     .single();
 
-  if (error) throw error;
+  if (error) throw mapSupabaseError(error, 'Could not create remix');
   return data as Remix;
+}
+
+export async function deleteRemix(remixId: string): Promise<void> {
+  const db = getSupabase();
+
+  await db.from('clicks').delete().eq('target_id', remixId).eq('target_type', 'remix');
+
+  const { error } = await db.from('remixes').delete().eq('id', remixId);
+  if (error) throw mapSupabaseError(error, 'Could not delete remix');
 }

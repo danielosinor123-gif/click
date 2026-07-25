@@ -12,7 +12,7 @@ export function Input({ label, style, ...rest }: InputProps) {
       <Text style={styles.label}>{label}</Text>
       <TextInput
         style={[styles.input, style]}
-        placeholderTextColor={Brand.gray}
+        placeholderTextColor={Brand.grayLight}
         {...rest}
       />
     </View>
@@ -21,21 +21,23 @@ export function Input({ label, style, ...rest }: InputProps) {
 
 const styles = StyleSheet.create({
   container: {
-    gap: 6,
+    gap: 8,
   },
   label: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     color: Brand.black,
+    letterSpacing: -0.2,
   },
   input: {
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    borderWidth: 1.5,
+    borderColor: Brand.border,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     fontSize: 16,
     color: Brand.black,
     backgroundColor: Brand.white,
+    lineHeight: 22,
   },
 });

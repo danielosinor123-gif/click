@@ -37,7 +37,14 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { topicTitle, topicContent, remixType } = await req.json();
+    const {
+      topicTitle,
+      topicContent,
+      remixType,
+      styleDescription,
+      preferences,
+      fewShotExamples,
+    } = await req.json();
 
     if (!topicTitle || !topicContent || !remixType) {
       return new Response(JSON.stringify({ error: 'Missing required fields' }), {
@@ -54,6 +61,15 @@ Deno.serve(async (req) => {
       });
     }
 
+    const systemPrompt = buildSystemPrompt(
+      remixType,
+      styleDescription,
+      preferences,
+      fewShotExamples
+    );
+    const userPrompt = buildUserPrompt(remixType, topicTitle, topicContent);
+    const shots = buildFewShotExamples(fewShotExamples);
+
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -63,17 +79,11 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         model: 'gpt-4o-mini',
         messages: [
-          {
-            role: 'system',
-            content:
-              'You rewrite content for the Click social platform. Preserve factual claims from the source. Change tone, style, perspective, and framing to match the requested remix type. Do not invent new facts. Output only the remixed body text.',
-          },
-          {
-            role: 'user',
-            content: `Remix type: ${remixType}\n\nSource title: ${topicTitle}\n\nSource content:\n${topicContent}`,
-          },
+          { role: 'system', content: systemPrompt },
+          ...shots,
+          { role: 'user', content: userPrompt },
         ],
-        temperature: 0.8,
+        temperature: 0.85,
       }),
     });
 
@@ -98,3 +108,96 @@ Deno.serve(async (req) => {
     });
   }
 });
+
+function buildSystemPrompt(
+  remixType: string,
+  styleDescription: string | null | undefined,
+  preferences: {
+    typeWeights?: Record<string, number>;
+    totalRemixes?: number;
+    avgContentLength?: number;
+    dominantType?: string | null;
+  } | null | undefined,
+  fewShotExamples: { remix_type: string; content: string; topic_title: string }[] | undefined
+): string {
+  let prompt = `You are a skilled content rewriter for the Click social platform. Your job is to take a source topic and rewrite it in a specific voice or perspective.
+
+Rules:
+- Preserve all factual claims from the source -- do not invent new facts
+- Transform the tone, style, vocabulary, sentence structure, and framing to match the requested remix type
+- Keep the output to 2-4 paragraphs
+- Write naturally -- avoid cliches and formulaic openings
+- Output ONLY the remixed body text, no labels or headers`;
+
+  if (styleDescription && styleDescription.trim()) {
+    prompt += `\n\nThe user has described how they want this remix written. Follow their instructions closely:\n\n"${styleDescription.trim()}"`;
+  }
+
+  if (preferences && preferences.totalRemixes && preferences.totalRemixes > 0) {
+    const prefParts: string[] = [];
+
+    if (preferences.dominantType) {
+      prefParts.push(`This user most frequently remixes as "${preferences.dominantType}"`);
+    }
+
+    if (preferences.avgContentLength && preferences.avgContentLength > 0) {
+      const len = preferences.avgContentLength;
+      if (len < 200) prefParts.push('They tend to write concise, punchy remixes');
+      else if (len < 500) prefParts.push('They tend to write medium-length remixes');
+      else prefParts.push('They tend to write longer, more detailed remixes');
+    }
+
+    if (preferences.typeWeights) {
+      const sorted = Object.entries(preferences.typeWeights)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3);
+      if (sorted.length > 0) {
+        prefParts.push(`Their top remix types: ${sorted.map(([t]) => t).join(', ')}`);
+      }
+    }
+
+    if (prefParts.length > 0) {
+      prompt += `\n\nUser interaction patterns (use to inform style):\n- ${prefParts.join('\n- ')}`;
+    }
+  }
+
+  if (fewShotExamples && fewShotExamples.length > 0) {
+    prompt += `\n\nBelow are examples of this user's past published remixes. Match their writing style, tone, and patterns.`;
+  }
+
+  return prompt;
+}
+
+function buildUserPrompt(
+  remixType: string,
+  topicTitle: string,
+  topicContent: string
+): string {
+  return `Remix type: ${remixType}
+
+Source title: ${topicTitle}
+
+Source content:
+${topicContent}`;
+}
+
+function buildFewShotExamples(
+  examples: { remix_type: string; content: string; topic_title: string }[] | undefined
+): { role: 'user' | 'assistant'; content: string }[] {
+  if (!examples || examples.length === 0) return [];
+
+  const shots: { role: 'user' | 'assistant'; content: string }[] = [];
+
+  for (const ex of examples.slice(0, 3)) {
+    shots.push({
+      role: 'user',
+      content: `Remix type: ${ex.remix_type}\n\nSource title: ${ex.topic_title}\n\nSource content:\n[content]`,
+    });
+    shots.push({
+      role: 'assistant',
+      content: ex.content,
+    });
+  }
+
+  return shots;
+}

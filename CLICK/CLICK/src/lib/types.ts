@@ -4,6 +4,7 @@ export type Profile = {
   email: string;
   avatar_url: string | null;
   created_at: string;
+  updated_at: string;
 };
 
 export type Topic = {
@@ -13,6 +14,7 @@ export type Topic = {
   author_id: string;
   created_at: string;
   click_count: number;
+  remix_count: number;
   author?: Profile;
 };
 
@@ -51,3 +53,22 @@ export const REMIX_TYPES = [
 ] as const;
 
 export type RemixType = (typeof REMIX_TYPES)[number];
+
+export type RemixPreferences = {
+  typeWeights: Record<string, number>;
+  totalRemixes: number;
+  avgContentLength: number;
+  dominantType: string | null;
+  topicPatterns: string[];
+};
+
+export type RemixInteraction = {
+  id: string;
+  user_id: string;
+  remix_type: string;
+  topic_id: string;
+  generated: boolean;
+  published: boolean;
+  edit_distance: number;
+  created_at: string;
+};

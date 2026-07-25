@@ -1,6 +1,7 @@
 import { Redirect } from 'expo-router';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { ClickBrandMark } from '@/components/click-brand-mark';
 import { useAuth } from '@/contexts/auth-context';
 import { Brand } from '@/constants/brand';
 
@@ -10,7 +11,8 @@ export default function Index() {
   if (isLoading) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator size="large" color={Brand.black} />
+        <ClickBrandMark size={96} />
+        <Text style={styles.loadingText}>Connecting...</Text>
       </View>
     );
   }
@@ -32,5 +34,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: Brand.yellow,
+    gap: 12,
+  },
+  loadingText: {
+    fontSize: 14,
+    color: Brand.black,
+    fontWeight: '500',
   },
 });

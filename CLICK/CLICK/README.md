@@ -4,7 +4,7 @@ Click is a social platform for **remixing ideas** — users post source topics, 
 
 ## MVP features
 
-- **Auth** — Sign up, log in, profile (Supabase Auth + `profiles` table)
+- **Auth** — Sign up, log in, profile with avatar upload (Supabase Auth + `profiles` + Storage)
 - **Topic feed** — Create and browse source topics
 - **Remixes** — Remix any topic with a chosen perspective type
 - **AI assistant** — OpenAI draft via Supabase Edge Function (`generate-remix`)
@@ -20,8 +20,15 @@ Click is a social platform for **remixing ideas** — users post source topics, 
 
 ### 1. Supabase project
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. In the SQL editor, run `supabase/migrations/001_initial_schema.sql`.
+1. Create a project at [supabase.com](https://supabase.com) and ensure it is **active** (paused projects cannot accept API or SQL requests).
+2. In the SQL editor, run the consolidated migration:
+   - `supabase/migrations/apply_pending_migrations.sql` (combines all fixes: grants, RLS, triggers, storage, indexes)
+   - Or run individual migrations in order:
+     - `supabase/migrations/001_initial_schema.sql`
+     - `supabase/migrations/002_create_profile_function.sql`
+     - `supabase/migrations/003_fix_profiles_permissions.sql` (repairs grants, RLS, and signup trigger)
+     - `supabase/migrations/004_storage_avatars.sql` (required for profile pictures)
+     - `supabase/migrations/005_add_updated_at_profiles.sql` (adds updated_at column)
 3. Under **Authentication → Providers**, enable Email.
 4. Copy your project URL and anon key.
 

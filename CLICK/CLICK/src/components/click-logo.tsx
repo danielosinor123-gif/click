@@ -1,18 +1,22 @@
+import { Image } from 'expo-image';
 import { StyleSheet } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
+type ClickLogoProps = {
+  size?: number;
+};
 
-export function ClickLogo() {
-  return <ThemedText style={styles.logo}>CLICK</ThemedText>;
+export function ClickLogo({ size = 56 }: ClickLogoProps) {
+  return (
+    <Image
+      source={require('@/assets/images/logo.png')}
+      style={[styles.logo, { width: size, height: size, borderRadius: size * 0.22 }]}
+      contentFit="contain"
+    />
+  );
 }
 
 const styles = StyleSheet.create({
   logo: {
-    fontSize: 56,
-    lineHeight: 60,
-    fontWeight: '700',
-    letterSpacing: 6,
-    color: '#FFFFFF',
-    textTransform: 'uppercase',
+    alignSelf: 'center',
   },
 });

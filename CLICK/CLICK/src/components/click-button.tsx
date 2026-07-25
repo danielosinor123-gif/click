@@ -20,7 +20,7 @@ export function ClickButton({ count, active, onPress, disabled }: ClickButtonPro
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}>
-      <Text style={[styles.icon, active && styles.activeText]}>👆</Text>
+      <Text style={[styles.icon, active && styles.activeIcon]}>👆</Text>
       <Text style={[styles.count, active && styles.activeText]}>{count}</Text>
       <Text style={[styles.label, active && styles.activeText]}>Click</Text>
     </Pressable>
@@ -32,26 +32,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
     backgroundColor: Brand.lightGray,
+    alignSelf: 'flex-start',
   },
   active: {
     backgroundColor: Brand.yellow,
   },
   pressed: {
-    opacity: 0.8,
+    opacity: 0.75,
+    transform: [{ scale: 0.95 }],
   },
   disabled: {
-    opacity: 0.5,
+    opacity: 0.4,
   },
   icon: {
-    fontSize: 16,
+    fontSize: 14,
+  },
+  activeIcon: {
+    fontSize: 14,
   },
   count: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Brand.black,
   },
   label: {

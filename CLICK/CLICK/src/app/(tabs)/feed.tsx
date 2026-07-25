@@ -22,34 +22,48 @@ export default function FeedScreen() {
   const [topics, setTopics] = useState<Topic[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const { clickedIds, setClickedIds, toggle } = useClickToggle(user?.id, new Set());
+  const [error, setError] = useState<string | null>(null);
+  const [clickError, setClickError] = useState<string | null>(null);
+
+  const { clickedIds, setClickedIds, toggle } = useClickToggle(
+    user?.id,
+    new Set(),
+    (message) => setClickError(message)
+  );
 
   const loadFeed = useCallback(async () => {
     const data = await fetchRecentTopics();
     setTopics(data);
+    setError(null);
 
-    if (user?.id) {
+    if (user) {
       const clicked = await fetchUserClicks(
         user.id,
         data.map((t) => ({ id: t.id, type: 'topic' as const }))
       );
       setClickedIds(clicked);
     }
-  }, [setClickedIds, user?.id]);
+  }, [setClickedIds, user]);
 
   useFocusEffect(
     useCallback(() => {
       setLoading(true);
       loadFeed()
-        .catch(() => setTopics([]))
+        .catch((err) => {
+          setTopics([]);
+          setError(err instanceof Error ? err.message : 'Could not load feed.');
+        })
         .finally(() => setLoading(false));
     }, [loadFeed])
   );
 
   async function onRefresh() {
     setRefreshing(true);
+    setClickError(null);
     try {
       await loadFeed();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not refresh feed.');
     } finally {
       setRefreshing(false);
     }
@@ -73,10 +87,37 @@ export default function FeedScreen() {
       keyExtractor={(item) => item.id}
       contentContainerStyle={styles.list}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Brand.black} />}
-      ListHeaderComponent={<Text style={styles.header}>Source topics</Text>}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor={Brand.black}
+          colors={[Brand.black]}
+        />
+      }
+      ListHeaderComponent={
+        <View style={styles.headerBlock}>
+          <Text style={styles.header}>Topics</Text>
+          {error ? (
+            <View style={styles.errorBanner}>
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
+          ) : null}
+          {clickError ? (
+            <View style={styles.errorBanner}>
+              <Text style={styles.errorText}>{clickError}</Text>
+            </View>
+          ) : null}
+        </View>
+      }
       ListEmptyComponent={
-        <Text style={styles.empty}>No topics yet. Create the first one from the Create tab.</Text>
+        <View style={styles.emptyContainer}>
+          <Text style={styles.emptyIcon}>📝</Text>
+          <Text style={styles.emptyTitle}>No topics yet</Text>
+          <Text style={styles.emptySubtitle}>
+            Be the first to share a story, opinion, or idea. Tap + to get started.
+          </Text>
+        </View>
       }
       renderItem={({ item }) => (
         <TopicCard
@@ -98,7 +139,7 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   separator: {
-    height: 12,
+    height: 10,
   },
   centered: {
     flex: 1,
@@ -106,20 +147,48 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FAFAFA',
   },
-  header: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Brand.gray,
-    marginBottom: 8,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+  headerBlock: {
+    gap: 8,
+    marginBottom: 10,
   },
-  empty: {
+  header: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: Brand.black,
+    letterSpacing: -0.5,
+  },
+  errorBanner: {
+    backgroundColor: Brand.dangerLight,
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: Brand.dangerBorder,
+  },
+  errorText: {
+    color: Brand.danger,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    paddingTop: 60,
+    paddingHorizontal: 32,
+    gap: 12,
+  },
+  emptyIcon: {
+    fontSize: 48,
+    marginBottom: 4,
+  },
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: Brand.black,
+    letterSpacing: -0.3,
+  },
+  emptySubtitle: {
     textAlign: 'center',
     color: Brand.gray,
     fontSize: 15,
     lineHeight: 22,
-    marginTop: 40,
-    paddingHorizontal: 24,
   },
 });

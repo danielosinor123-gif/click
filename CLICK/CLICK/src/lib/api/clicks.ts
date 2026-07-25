@@ -1,6 +1,8 @@
 import { getSupabase } from '@/lib/supabase';
 import type { ClickTargetType } from '@/lib/types';
 
+import { mapSupabaseError } from './errors';
+
 export async function fetchUserClicks(
   userId: string,
   targets: { id: string; type: ClickTargetType }[]
@@ -13,22 +15,26 @@ export async function fetchUserClicks(
   const clicked = new Set<string>();
 
   if (topicIds.length > 0) {
-    const { data } = await getSupabase()
+    const { data, error } = await getSupabase()
       .from('clicks')
       .select('target_id')
       .eq('user_id', userId)
       .eq('target_type', 'topic')
       .in('target_id', topicIds);
+
+    if (error) throw mapSupabaseError(error, 'Could not load clicks');
     data?.forEach((row) => clicked.add(row.target_id));
   }
 
   if (remixIds.length > 0) {
-    const { data } = await getSupabase()
+    const { data, error } = await getSupabase()
       .from('clicks')
       .select('target_id')
       .eq('user_id', userId)
       .eq('target_type', 'remix')
       .in('target_id', remixIds);
+
+    if (error) throw mapSupabaseError(error, 'Could not load clicks');
     data?.forEach((row) => clicked.add(row.target_id));
   }
 
@@ -46,7 +52,7 @@ export async function addClick(
     target_type: targetType,
   });
 
-  if (error) throw error;
+  if (error) throw mapSupabaseError(error, 'Could not add click');
 }
 
 export async function removeClick(
@@ -61,5 +67,5 @@ export async function removeClick(
     .eq('target_id', targetId)
     .eq('target_type', targetType);
 
-  if (error) throw error;
+  if (error) throw mapSupabaseError(error, 'Could not remove click');
 }

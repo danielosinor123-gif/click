@@ -54,9 +54,14 @@ begin
   insert into public.profiles (id, username, email)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data ->> 'username', split_part(new.email, '@', 1)),
-    new.email
-  );
+    coalesce(
+      nullif(trim(new.raw_user_meta_data ->> 'username'), ''),
+      split_part(coalesce(new.email, ''), '@', 1),
+      'user'
+    ),
+    coalesce(new.email, '')
+  )
+  on conflict (id) do nothing;
   return new;
 end;
 $$;
@@ -123,8 +128,13 @@ on public.profiles for select
 using (true);
 
 create policy "Users can update own profile"
-on public.profiles for update
-using (auth.uid () = id);
+  on public.profiles for update
+  using (auth.uid () = id)
+  with check (auth.uid () = id);
+
+create policy "Users can insert own profile"
+  on public.profiles for insert
+  with check (auth.uid () = id);
 
 create policy "Topics are viewable by everyone"
 on public.topics for select
@@ -136,7 +146,8 @@ with check (auth.uid () = author_id);
 
 create policy "Authors can update own topics"
 on public.topics for update
-using (auth.uid () = author_id);
+using (auth.uid () = author_id)
+with check (auth.uid () = author_id);
 
 create policy "Remixes are viewable by everyone"
 on public.remixes for select
@@ -155,5 +166,19 @@ on public.clicks for insert
 with check (auth.uid () = user_id);
 
 create policy "Users can remove own clicks"
-on public.clicks for delete
-using (auth.uid () = user_id);
+  on public.clicks for delete
+  using (auth.uid () = user_id);
+
+grant usage on schema public to anon, authenticated;
+
+grant select on public.profiles to anon;
+grant select, insert, update on public.profiles to authenticated;
+
+grant select on public.topics to anon;
+grant select, insert, update on public.topics to authenticated;
+
+grant select on public.remixes to anon;
+grant select, insert, update on public.remixes to authenticated;
+
+grant select on public.clicks to anon;
+grant select, insert, delete on public.clicks to authenticated;
